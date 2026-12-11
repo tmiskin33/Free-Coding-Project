@@ -1,4 +1,4 @@
-# Athlete Progress Tracker
+# DeeFit: Athlete Progress Tracker
 
 A small Flask web app. A trainer logs athletes' test results, goals, and at-home plans.
 Each athlete logs in on their phone and sees only their own progress and plan.

@@ -35,7 +35,7 @@
   charts.forEach(function (c) {
     const canvas = document.getElementById("chart-" + c.id);
     if (!canvas) return;
-    const datasets = [{ label: "Result", data: c.values, borderColor: "#1f6feb", tension: 0.2 }];
+    const datasets = [{ label: "Result", data: c.values, borderColor: "#4169e1", backgroundColor: "#4169e1", tension: 0.2 }];
     if (c.goal !== null) {
       datasets.push({
         label: "Goal",
