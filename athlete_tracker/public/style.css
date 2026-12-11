@@ -30,8 +30,24 @@ header {
 header a, header .link { color: #fff; text-decoration: none; }
 .brand { font-weight: 800; font-size: 20px; letter-spacing: 0.5px; }
 a { color: var(--royal-blue); }
-nav { display: flex; gap: 14px; align-items: center; }
+nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 nav form { margin: 0; }
+
+/* top-right menu: each link is a box */
+nav a, nav button {
+  display: inline-block;
+  padding: 6px 12px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 8px;
+}
+nav a:hover { background: rgba(255, 255, 255, 0.25); }
+nav button.logout { background: #cf222e; border-color: #cf222e; }
+nav button.logout:hover { background: #a40e26; }
 
 main { max-width: 640px; margin: 0 auto; padding: 16px; }
 h1 { margin: 8px 0; }
