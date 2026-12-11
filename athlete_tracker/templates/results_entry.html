@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="{{ url_for('trainer_athlete', athlete_id=athlete.id) }}">← {{ athlete.display_name }}</a></p>
+<h1>Enter results</h1>
+<p class="muted small">Fill in only the tests you ran. Enter the best mark of the session.</p>
+
+<form method="post">
+  <label class="card">Date
+    <input name="test_date" type="date" value="{{ request.form.test_date or today }}" required></label>
+
+  {% for t in tests %}
+    {% if loop.first or t.category != loop.previtem.category %}<h2>{{ t.category }}</h2>{% endif %}
+    <div class="card">
+      <label>{{ t.name }}
+        <span class="muted small">
+          ({{ t.unit }}{% if t.display_format == 'feet_inches' %}: type 8'6 or 102{% endif %},
+          {{ 'lower' if t.lower_is_better else 'higher' }} is better)
+        </span>
+        <input name="value_{{ t.id }}" inputmode="decimal" value="{{ request.form.get('value_' ~ t.id, '') }}">
+      </label>
+      <input name="note_{{ t.id }}" placeholder="Note (laser-timed, turf...)"
+             value="{{ request.form.get('note_' ~ t.id, '') }}">
+    </div>
+  {% endfor %}
+  <button class="sticky">Save results</button>
+</form>
+{% endblock %}

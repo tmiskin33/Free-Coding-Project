@@ -1,0 +1,93 @@
+/* style.css - one simple, phone-first stylesheet */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+  background: #f4f6f8;
+  color: #1f2328;
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #0d1b2a;
+}
+header a, header .link { color: #fff; text-decoration: none; }
+.brand { font-weight: 700; }
+nav { display: flex; gap: 14px; align-items: center; }
+nav form { margin: 0; }
+
+main { max-width: 640px; margin: 0 auto; padding: 16px; }
+h1 { margin: 8px 0; }
+h2 { margin: 28px 0 8px; }
+h3 { margin: 0 0 6px; }
+
+.card {
+  display: block;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 10px;
+  padding: 14px;
+  margin: 10px 0;
+}
+.row-link { color: inherit; text-decoration: none; }
+.row-link strong { display: block; }
+
+.muted { color: #656d76; }
+.small { font-size: 14px; }
+.flash { background: #fff8c5; border: 1px solid #d4a72c; border-radius: 8px; padding: 10px; }
+
+label { display: block; margin-bottom: 10px; font-weight: 600; }
+input, select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  font-size: 17px;   /* 16px+ stops iPhones from zooming in on inputs */
+  border: 1px solid #afb8c1;
+  border-radius: 8px;
+}
+
+button, .button {
+  display: inline-block;
+  padding: 12px 18px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #fff;
+  background: #1f6feb;
+  border: none;
+  border-radius: 8px;
+  text-decoration: none;
+  cursor: pointer;
+}
+button.small { padding: 6px 10px; font-size: 14px; }
+button.danger { background: #cf222e; }
+button.link { background: none; padding: 0; font-weight: 400; }
+button.sticky { position: sticky; bottom: 12px; width: 100%; margin-top: 16px; }
+form.inline { display: inline-block; margin: 4px 4px 0 0; }
+
+.bar { height: 14px; background: #e6e9ed; border-radius: 7px; overflow: hidden; }
+.bar div { height: 100%; background: #2da44e; }
+
+.day {
+  display: inline-block;
+  min-width: 48px;
+  margin-right: 8px;
+  padding: 2px 8px;
+  background: #ddf4ff;
+  border-radius: 6px;
+  font-weight: 700;
+  text-align: center;
+}
+.pr { margin-left: 6px; padding: 1px 6px; font-size: 12px; background: #fbefff; color: #8250df; border-radius: 6px; }
+
+table { width: 100%; border-collapse: collapse; background: #fff; }
+td { padding: 8px; border-bottom: 1px solid #e6e9ed; vertical-align: middle; }
+td form { margin: 0; }

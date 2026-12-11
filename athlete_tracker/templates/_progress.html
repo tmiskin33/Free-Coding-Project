@@ -1,0 +1,52 @@
+{# _progress.html - goal/PR cards with a chart. Used on both the trainer and athlete pages. #}
+{% if not cards %}
+  <p class="muted">No results yet.</p>
+{% endif %}
+
+{% for c in cards %}
+  {% set t = c.test %}
+  <section class="card">
+    <h3>{{ t.name }} <span class="muted small">{{ t.category }}</span></h3>
+    <p>
+      Personal record: <strong>{{ fmt(c.best, t.display_format, t.unit) }}</strong>
+      {% if c.latest %}<br><span class="muted small">Last tested {{ c.latest.test_date }}</span>{% endif %}
+    </p>
+
+    {% if c.goal %}
+      <p>
+        Goal: <strong>{{ fmt(c.goal.target_value, t.display_format, t.unit) }}</strong>
+        {% if c.goal.target_date %}by {{ c.goal.target_date }}{% endif %}
+        <span class="muted small">(started at {{ fmt(c.goal.start_value, t.display_format, t.unit) }})</span>
+      </p>
+      <div class="bar"><div style="width: {{ c.percent }}%"></div></div>
+      <p class="small">{{ c.percent }}% of the way there{% if c.percent == 100 %} 🎉 Goal reached!{% endif %}</p>
+    {% endif %}
+
+    {% if c.results %}
+      <canvas id="chart-{{ t.id }}" height="180"></canvas>
+    {% endif %}
+  </section>
+{% endfor %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  // One chart per test. For times, the y-axis is flipped so "up" always means "better".
+  const charts = {{ cards | map(attribute='chart') | list | tojson }};
+  charts.forEach(function (c) {
+    const canvas = document.getElementById("chart-" + c.id);
+    if (!canvas) return;
+    const datasets = [{ label: "Result", data: c.values, borderColor: "#1f6feb", tension: 0.2 }];
+    if (c.goal !== null) {
+      datasets.push({
+        label: "Goal",
+        data: c.values.map(function () { return c.goal; }),
+        borderColor: "#2da44e", borderDash: [6, 6], pointRadius: 0
+      });
+    }
+    new Chart(canvas, {
+      type: "line",
+      data: { labels: c.labels, datasets: datasets },
+      options: { scales: { y: { reverse: c.reverse } } }
+    });
+  });
+</script>

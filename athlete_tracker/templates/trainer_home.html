@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Athletes</h1>
+{% if not athletes %}<p class="muted">No athletes yet. Add one below.</p>{% endif %}
+{% for a in athletes %}
+  <a class="card row-link" href="{{ url_for('trainer_athlete', athlete_id=a.id) }}">
+    <strong>{{ a.display_name }}</strong>
+    <span class="muted small">{{ a.sport or '' }} · @{{ a.username }}</span>
+  </a>
+{% endfor %}
+
+<h2>Add an athlete</h2>
+<form method="post" class="card">
+  <label>Name (first name + last initial) <input name="display_name" placeholder="Jake M." required></label>
+  <label>Sport <input name="sport" placeholder="Football"></label>
+  <label>Username <input name="username" autocapitalize="none" required></label>
+  <label>Temporary password (6+ characters) <input name="password" minlength="6" required></label>
+  <button>Add athlete</button>
+</form>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Hi, {{ session.name }}!</h1>
+<p><a href="#plan">Jump to my training plan ↓</a></p>
+
+<h2>My progress</h2>
+{% include "_progress.html" %}
+
+<h2 id="plan">My at-home plan</h2>
+{% if not plan %}
+  <p class="muted">Your trainer hasn't added a plan yet.</p>
+{% endif %}
+{% for item in plan %}
+  <div class="card plan-item">
+    <span class="day">{{ item.day_label }}</span>
+    <strong>{{ item.exercise }}</strong>
+    {% if item.details %}<div>{{ item.details }}</div>{% endif %}
+  </div>
+{% endfor %}
+{% endblock %}

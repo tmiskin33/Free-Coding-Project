@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block content %}
+<p><a href="{{ url_for('trainer_home') }}">← All athletes</a></p>
+<h1>{{ athlete.display_name }}</h1>
+<p class="muted">{{ athlete.sport or '' }} · @{{ athlete.username }}</p>
+
+<a class="button" href="{{ url_for('enter_results', athlete_id=athlete.id) }}">+ Enter today's results</a>
+
+<h2>Progress</h2>
+{% include "_progress.html" %}
+
+<h2>Set or update a goal</h2>
+<form method="post" action="{{ url_for('set_goal', athlete_id=athlete.id) }}" class="card">
+  <label>Test
+    <select name="test_type_id">
+      {% for t in tests %}<option value="{{ t.id }}">{{ t.name }} ({{ t.unit }})</option>{% endfor %}
+    </select>
+  </label>
+  <label>Target <input name="target_value" inputmode="decimal" required></label>
+  <label>Start value <span class="muted small">(leave blank to use their latest result)</span>
+    <input name="start_value" inputmode="decimal"></label>
+  <label>Target date (optional) <input name="target_date" type="date"></label>
+  <button>Save goal</button>
+</form>
+{% for c in cards if c.goal %}
+  <form method="post" action="{{ url_for('delete_goal', goal_id=c.goal.id) }}" class="inline"
+        onsubmit="return confirm('Remove this goal?')">
+    <button class="small danger">Remove {{ c.test.name }} goal</button>
+  </form>
+{% endfor %}
+
+<h2>All results</h2>
+{% set has_results = cards | selectattr('results') | list %}
+{% if not has_results %}<p class="muted">None yet.</p>{% endif %}
+{% for c in cards if c.results %}
+  <h3>{{ c.test.name }}</h3>
+  <table>
+    {% for r in c.results | reverse %}
+      <tr>
+        <td>{{ r.test_date }}</td>
+        <td><strong>{{ fmt(r.value, c.test.display_format, c.test.unit) }}</strong>
+          {% if r.value == c.best %}<span class="pr">PR</span>{% endif %}</td>
+        <td class="muted small">{{ r.note or '' }}</td>
+        <td>
+          <form method="post" action="{{ url_for('delete_result', result_id=r.id) }}"
+                onsubmit="return confirm('Delete this result?')">
+            <button class="small danger">✕</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+  </table>
+{% endfor %}
+
+<h2 id="plan">At-home plan</h2>
+{% for item in plan %}
+  <div class="card plan-item">
+    <span class="day">{{ item.day_label }}</span>
+    <strong>{{ item.exercise }}</strong>
+    {% if item.details %}<div>{{ item.details }}</div>{% endif %}
+    <form method="post" action="{{ url_for('delete_plan_item', item_id=item.id) }}">
+      <button class="small danger">Remove</button>
+    </form>
+  </div>
+{% endfor %}
+<form method="post" action="{{ url_for('add_plan_item', athlete_id=athlete.id) }}" class="card">
+  <label>Day <input name="day_label" placeholder="Mon" required></label>
+  <label>Exercise <input name="exercise" placeholder="Pogo hops" required></label>
+  <label>Details <input name="details" placeholder="3 x 20, rest 60s"></label>
+  <button>Add to plan</button>
+</form>
+
+<h2>Account</h2>
+<form method="post" action="{{ url_for('reset_password', athlete_id=athlete.id) }}" class="card">
+  <label>New password for {{ athlete.display_name }} <input name="new_password" minlength="6" required></label>
+  <button>Reset password</button>
+</form>
+<form method="post" action="{{ url_for('delete_athlete', athlete_id=athlete.id) }}"
+      onsubmit="return confirm('Delete {{ athlete.display_name }} and ALL their data? This cannot be undone.')">
+  <button class="danger">Delete athlete</button>
+</form>
+{% endblock %}

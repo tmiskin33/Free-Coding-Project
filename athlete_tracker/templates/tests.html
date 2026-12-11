@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Tests</h1>
+<p class="muted small">Hidden tests keep their old results but don't show up on the entry form.</p>
+<table>
+  {% for t in tests %}
+    <tr class="{{ '' if t.is_active else 'muted' }}">
+      <td><strong>{{ t.name }}</strong><br>
+        <span class="small">{{ t.category }} · {{ t.unit }} · {{ 'lower' if t.lower_is_better else 'higher' }} is better</span></td>
+      <td>
+        <form method="post" action="{{ url_for('toggle_test', test_id=t.id) }}">
+          <button class="small">{{ 'Hide' if t.is_active else 'Show' }}</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+</table>
+
+<h2>Add a test</h2>
+<form method="post" class="card">
+  <label>Name <input name="name" placeholder="Med Ball Throw" required></label>
+  <label>Category <input name="category" placeholder="Power" required></label>
+  <label>Unit <input name="unit" placeholder="ft" required></label>
+  <label>Which is better?
+    <select name="lower_is_better">
+      <option value="0">Higher number is better (jumps, lifts, reps)</option>
+      <option value="1">Lower number is better (sprint and agility times)</option>
+    </select>
+  </label>
+  <label>Show as
+    <select name="display_format">
+      <option value="number">Plain number</option>
+      <option value="feet_inches">Feet and inches (stored as inches)</option>
+    </select>
+  </label>
+  <button>Add test</button>
+</form>
+{% endblock %}
