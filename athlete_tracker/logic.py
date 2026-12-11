@@ -1,4 +1,6 @@
 # logic.py - the small math helpers. No database or web code here, so it is easy to test.
+import calendar
+from datetime import date, timedelta
 
 
 def best_value(values, lower_is_better):
@@ -49,3 +51,39 @@ def parse_value(text, display_format):
         inches = inches.strip() or "0"
         return float(feet) * 12 + float(inches)
     return float(text)
+
+
+# ---------- calendar helpers (weeks start on Sunday) ----------
+
+def month_weeks(d):
+    """All the weeks shown in d's month grid, as lists of 7 dates (includes edge days of other months)."""
+    return calendar.Calendar(firstweekday=6).monthdatescalendar(d.year, d.month)
+
+
+def week_days(d):
+    """The 7 dates (Sunday to Saturday) of the week that contains d."""
+    sunday = d - timedelta(days=(d.weekday() + 1) % 7)
+    return [sunday + timedelta(days=i) for i in range(7)]
+
+
+def view_range(view, d):
+    """First and last date shown on screen for a month, week, or day view."""
+    if view == "day":
+        return d, d
+    if view == "week":
+        days = week_days(d)
+    else:
+        weeks = month_weeks(d)
+        days = [weeks[0][0], weeks[-1][-1]]
+    return days[0], days[-1]
+
+
+def shift_date(view, d, step):
+    """Move back (step=-1) or forward (step=1) by one day, week, or month."""
+    if view == "day":
+        return d + timedelta(days=step)
+    if view == "week":
+        return d + timedelta(weeks=step)
+    # month: jump to the 1st so Jan 31 -> Feb works
+    month_index = d.month - 1 + step
+    return date(d.year + month_index // 12, month_index % 12 + 1, 1)

@@ -1,0 +1,93 @@
+{# _calendar.html - the training calendar. Used on both the trainer and athlete pages.
+   Needs: cal (from build_calendar) and can_edit (True for the trainer).
+   Links like "?view=day&date=..." keep you on the same page and just change the view/date. #}
+<section id="calendar">
+  <div class="cal-nav">
+    <div class="cal-buttons">
+      {% for v in ['month', 'week', 'day'] %}
+        <a href="?view={{ v }}&date={{ cal.date }}#calendar" class="{{ 'active' if v == cal.view else '' }}">{{ v | title }}</a>
+      {% endfor %}
+    </div>
+    <div class="cal-buttons">
+      <a href="?view={{ cal.view }}&date={{ cal.prev }}#calendar" aria-label="Previous">&larr;</a>
+      <a href="?view={{ cal.view }}&date={{ cal.today }}#calendar">Today</a>
+      <a href="?view={{ cal.view }}&date={{ cal.next }}#calendar" aria-label="Next">&rarr;</a>
+    </div>
+  </div>
+  <h3>{{ cal.title }}</h3>
+  {% if can_edit and cal.view != 'day' %}
+    <p class="muted small">Tap a day to add or edit its workouts.</p>
+  {% endif %}
+
+  {# ---------- MONTH: grid of days with workout names ---------- #}
+  {% if cal.view == 'month' %}
+    <div class="cal-grid">
+      {% for name in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] %}
+        <div class="cal-head">{{ name }}</div>
+      {% endfor %}
+      {% for week in cal.weeks %}
+        {% for d in week %}
+          <a href="?view=day&date={{ d }}#calendar"
+             class="cal-cell{% if d.month != cal.date.month %} other{% endif %}{% if d == cal.today %} today{% endif %}">
+            <span class="num">{{ d.day }}</span>
+            {% for w in cal.by_day.get(d, []) %}
+              <span class="cal-workout">{{ w.name }}</span>
+            {% endfor %}
+          </a>
+        {% endfor %}
+      {% endfor %}
+    </div>
+
+  {# ---------- WEEK: seven days side by side (stacked on phones) ---------- #}
+  {% elif cal.view == 'week' %}
+    <div class="week-grid">
+      {% for d in cal.weeks[0] %}
+        <a href="?view=day&date={{ d }}#calendar" class="week-day{% if d == cal.today %} today{% endif %}">
+          <strong>{{ d.strftime('%a') }} {{ d.month }}/{{ d.day }}</strong>
+          {% for w in cal.by_day.get(d, []) %}
+            <span class="cal-workout">{{ w.name }}</span>
+            {% if w.notes %}<span class="notes small">{{ w.notes }}</span>{% endif %}
+          {% else %}
+            <span class="muted small">-</span>
+          {% endfor %}
+        </a>
+      {% endfor %}
+    </div>
+
+  {# ---------- DAY: full workouts, with edit forms for the trainer ---------- #}
+  {% else %}
+    {% set day_workouts = cal.by_day.get(cal.date, []) %}
+    {% if cal.date == cal.today %}<p class="today-label">Today</p>{% endif %}
+    {% if not day_workouts %}
+      <p class="muted">No workouts planned for this day.</p>
+    {% endif %}
+
+    {% for w in day_workouts %}
+      <div class="card">
+        {% if can_edit %}
+          <form method="post" action="{{ url_for('edit_workout', workout_id=w.id) }}">
+            <label>Workout <input name="name" value="{{ w.name }}" required></label>
+            <label>Notes <textarea name="notes" rows="3">{{ w.notes or '' }}</textarea></label>
+            <button class="small">Save changes</button>
+          </form>
+          <form method="post" action="{{ url_for('delete_workout', workout_id=w.id) }}" class="inline"
+                onsubmit="return confirm('Delete this workout?')">
+            <button class="small danger">Delete</button>
+          </form>
+        {% else %}
+          <strong>{{ w.name }}</strong>
+          {% if w.notes %}<div class="notes">{{ w.notes }}</div>{% endif %}
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    {% if can_edit %}
+      <form method="post" action="{{ url_for('add_workout', athlete_id=athlete.id) }}" class="card">
+        <input type="hidden" name="workout_date" value="{{ cal.date }}">
+        <label>Add a workout <input name="name" placeholder="Sprint work" required></label>
+        <label>Notes (sets, reps, distance...) <textarea name="notes" rows="3" placeholder="6 x 20 yd, full rest"></textarea></label>
+        <button>Add workout</button>
+      </form>
+    {% endif %}
+  {% endif %}
+</section>

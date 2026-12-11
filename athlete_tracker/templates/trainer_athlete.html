@@ -5,6 +5,7 @@
 <p class="muted">{{ athlete.sport or '' }} · @{{ athlete.username }}</p>
 
 <a class="button" href="{{ url_for('enter_results', athlete_id=athlete.id) }}">+ Enter today's results</a>
+<p><a href="#calendar">Training calendar ↓</a></p>
 
 <h2>Progress</h2>
 {% include "_progress.html" %}
@@ -52,23 +53,23 @@
   </table>
 {% endfor %}
 
-<h2 id="plan">At-home plan</h2>
-{% for item in plan %}
-  <div class="card plan-item">
-    <span class="day">{{ item.day_label }}</span>
-    <strong>{{ item.exercise }}</strong>
-    {% if item.details %}<div>{{ item.details }}</div>{% endif %}
-    <form method="post" action="{{ url_for('delete_plan_item', item_id=item.id) }}">
-      <button class="small danger">Remove</button>
-    </form>
-  </div>
-{% endfor %}
-<form method="post" action="{{ url_for('add_plan_item', athlete_id=athlete.id) }}" class="card">
-  <label>Day <input name="day_label" placeholder="Mon" required></label>
-  <label>Exercise <input name="exercise" placeholder="Pogo hops" required></label>
-  <label>Details <input name="details" placeholder="3 x 20, rest 60s"></label>
-  <button>Add to plan</button>
-</form>
+<h2>Training calendar</h2>
+{% include "_calendar.html" %}
+
+{% if plan %}
+  <h2 id="plan">Earlier plan</h2>
+  <p class="muted small">From before the calendar. Remove items once they're moved onto the calendar.</p>
+  {% for item in plan %}
+    <div class="card plan-item">
+      <span class="day">{{ item.day_label }}</span>
+      <strong>{{ item.exercise }}</strong>
+      {% if item.details %}<div>{{ item.details }}</div>{% endif %}
+      <form method="post" action="{{ url_for('delete_plan_item', item_id=item.id) }}">
+        <button class="small danger">Remove</button>
+      </form>
+    </div>
+  {% endfor %}
+{% endif %}
 
 <h2>Account</h2>
 <form method="post" action="{{ url_for('reset_password', athlete_id=athlete.id) }}" class="card">

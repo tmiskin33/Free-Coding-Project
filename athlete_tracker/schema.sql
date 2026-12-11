@@ -46,6 +46,15 @@ CREATE TABLE IF NOT EXISTS plan_items (
     details    TEXT
 );
 
+-- Calendar workouts: one row per workout on a specific date.
+CREATE TABLE IF NOT EXISTS workouts (
+    id           SERIAL PRIMARY KEY,
+    athlete_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    workout_date DATE NOT NULL,
+    name         TEXT NOT NULL,
+    notes        TEXT
+);
+
 -- Stretch feature: athletes checking off workouts.
 CREATE TABLE IF NOT EXISTS workout_logs (
     id             SERIAL PRIMARY KEY,

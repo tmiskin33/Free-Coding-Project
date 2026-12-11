@@ -54,7 +54,7 @@ h3 { margin: 0 0 6px; }
 .flash { background: #fff8c5; border: 1px solid #d4a72c; border-radius: 8px; padding: 10px; }
 
 label { display: block; margin-bottom: 10px; font-weight: 600; }
-input, select {
+input, select, textarea {
   display: block;
   width: 100%;
   margin-top: 4px;
@@ -101,3 +101,77 @@ form.inline { display: inline-block; margin: 4px 4px 0 0; }
 table { width: 100%; border-collapse: collapse; background: #fff; }
 td { padding: 8px; border-bottom: 1px solid #e6e9ed; vertical-align: middle; }
 td form { margin: 0; }
+
+/* ---------- training calendar ---------- */
+textarea { font-family: inherit; resize: vertical; }
+.cal-nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; margin: 8px 0; }
+.cal-buttons { display: flex; gap: 6px; }
+.cal-buttons a {
+  padding: 8px 12px;
+  border: 1px solid var(--royal-blue);
+  border-radius: 8px;
+  background: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.cal-buttons a.active { background: var(--royal-blue); color: #fff; }
+
+/* month: 7 equal columns; minmax(0, 1fr) lets long names shrink instead of widening the page */
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.cal-head { text-align: center; font-size: 12px; font-weight: 700; color: #656d76; }
+.cal-cell {
+  display: block;
+  min-height: 70px;
+  padding: 3px;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  color: inherit;
+  font-size: 12px;
+  text-decoration: none;
+  overflow: hidden;
+}
+.cal-cell .num { font-weight: 700; }
+.cal-cell.other { opacity: 0.45; }
+.cal-cell .cal-workout { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* a workout name tag, used in month and week views */
+.cal-workout {
+  margin-top: 3px;
+  padding: 1px 4px;
+  background: var(--royal-blue);
+  color: #fff;
+  border-radius: 4px;
+}
+
+/* week: stacked on phones, 7 columns side by side on wider screens */
+.week-grid { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.week-day {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+  min-width: 0;
+}
+.week-day .cal-workout { overflow-wrap: anywhere; }
+@media (min-width: 700px) {
+  .week-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .week-day { min-height: 140px; font-size: 14px; }
+}
+
+/* today is highlighted in every view */
+.cal-cell.today, .week-day.today { border: 2px solid var(--royal-blue); background: var(--royal-blue-light); }
+.today-label {
+  display: inline-block;
+  padding: 2px 10px;
+  background: var(--royal-blue);
+  color: #fff;
+  border-radius: 6px;
+  font-weight: 700;
+}
+.notes { white-space: pre-line; color: #424a53; overflow-wrap: anywhere; }

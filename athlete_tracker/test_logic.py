@@ -1,5 +1,7 @@
 # test_logic.py - run with:  python test_logic.py
-from logic import best_value, progress_percent, format_value, parse_value
+from datetime import date
+from logic import (best_value, progress_percent, format_value, parse_value,
+                   month_weeks, week_days, view_range, shift_date)
 
 # Personal records
 assert best_value([5.4, 5.2, 5.3], lower_is_better=True) == 5.2      # 40-yard dash
@@ -32,5 +34,20 @@ try:
     assert False, "should have raised"
 except ValueError:
     pass
+
+# Calendar: Dec 10, 2026 is a Thursday
+thu = date(2026, 12, 10)
+assert week_days(thu)[0] == date(2026, 12, 6)          # week starts Sunday
+assert week_days(thu)[-1] == date(2026, 12, 12)        # ends Saturday
+assert week_days(date(2026, 12, 6))[0] == date(2026, 12, 6)  # a Sunday is its own week start
+assert view_range("day", thu) == (thu, thu)
+assert view_range("week", thu) == (date(2026, 12, 6), date(2026, 12, 12))
+assert view_range("month", thu) == (date(2026, 11, 29), date(2027, 1, 2))
+assert all(len(week) == 7 for week in month_weeks(thu))
+assert shift_date("day", thu, 1) == date(2026, 12, 11)
+assert shift_date("week", thu, -1) == date(2026, 12, 3)
+assert shift_date("month", thu, 1) == date(2027, 1, 1)       # across the new year
+assert shift_date("month", date(2027, 1, 31), -1) == date(2026, 12, 1)
+assert shift_date("month", date(2027, 1, 31), 1) == date(2027, 2, 1)  # Jan 31 -> Feb is safe
 
 print("All logic tests passed!")

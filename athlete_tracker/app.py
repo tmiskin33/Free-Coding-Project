@@ -1,13 +1,15 @@
 # app.py - every page of the Athlete Progress Tracker.
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from functools import wraps
+from zoneinfo import ZoneInfo
 
 from flask import Flask, abort, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from db import close_db, execute, query, query_one
-from logic import best_value, format_value, parse_value, progress_percent
+from logic import (best_value, format_value, month_weeks, parse_value, progress_percent,
+                   shift_date, view_range, week_days)
 
 # static_folder="public" lets Vercel serve style.css directly; locally Flask serves it.
 app = Flask(__name__, static_folder="public", static_url_path="")
@@ -24,6 +26,13 @@ app.config["SESSION_COOKIE_SECURE"] = ON_VERCEL  # cookie only sent over https w
 app.permanent_session_lifetime = timedelta(days=30)
 app.teardown_appcontext(close_db)
 app.jinja_env.globals["fmt"] = format_value
+
+# Vercel's servers run on UTC, so "today" must be worked out in our own time zone.
+MOUNTAIN = ZoneInfo("America/Denver")
+
+
+def today():
+    return datetime.now(MOUNTAIN).date()
 
 
 # ---------- login checks ----------
@@ -93,6 +102,49 @@ def build_progress(athlete_id):
     return cards
 
 
+# ---------- training calendar (shared by trainer and athlete pages) ----------
+
+def build_calendar(athlete_id):
+    """Read ?view=month|week|day&date=YYYY-MM-DD from the URL and load that range of workouts."""
+    view = request.args.get("view", "week")
+    if view not in ("month", "week", "day"):
+        view = "week"
+    try:
+        current = date.fromisoformat(request.args.get("date", ""))
+    except ValueError:
+        current = today()
+
+    start, end = view_range(view, current)
+    workouts = query(
+        "SELECT * FROM workouts WHERE athlete_id = %s AND workout_date BETWEEN %s AND %s "
+        "ORDER BY workout_date, id", (athlete_id, start, end),
+    )
+    by_day = {}   # date -> list of workouts on that date
+    for w in workouts:
+        by_day.setdefault(w["workout_date"], []).append(w)
+
+    if view == "month":
+        weeks = month_weeks(current)
+        title = f"{current:%B %Y}"
+    elif view == "week":
+        weeks = [week_days(current)]
+        title = f"Week of {start:%b} {start.day} - {end:%b} {end.day}, {end.year}"
+    else:
+        weeks = [[current]]
+        title = f"{current:%A, %b} {current.day}, {current.year}"
+
+    return {
+        "view": view, "date": current, "today": today(), "title": title,
+        "weeks": weeks, "by_day": by_day,
+        "prev": shift_date(view, current, -1), "next": shift_date(view, current, 1),
+    }
+
+
+def day_view_url(athlete_id, day):
+    """Where to go after adding/editing a workout: the trainer's day view for that date."""
+    return url_for("trainer_athlete", athlete_id=athlete_id, view="day", date=str(day)) + "#calendar"
+
+
 # ---------- shared pages ----------
 
 @app.route("/")
@@ -154,7 +206,8 @@ def athlete_home():
     athlete_id = session["user_id"]
     cards = build_progress(athlete_id)
     plan = query("SELECT * FROM plan_items WHERE athlete_id = %s ORDER BY id", (athlete_id,))
-    return render_template("athlete_home.html", cards=cards, plan=plan)
+    return render_template("athlete_home.html", cards=cards, plan=plan,
+                           cal=build_calendar(athlete_id), can_edit=False)
 
 
 # ---------- trainer pages ----------
@@ -189,7 +242,8 @@ def trainer_athlete(athlete_id):
     cards = build_progress(athlete_id)
     plan = query("SELECT * FROM plan_items WHERE athlete_id = %s ORDER BY id", (athlete_id,))
     tests = query("SELECT * FROM test_types WHERE is_active ORDER BY category, name")
-    return render_template("trainer_athlete.html", athlete=athlete, cards=cards, plan=plan, tests=tests)
+    return render_template("trainer_athlete.html", athlete=athlete, cards=cards, plan=plan, tests=tests,
+                           cal=build_calendar(athlete_id), can_edit=True)
 
 
 @app.route("/trainer/athletes/<int:athlete_id>/results", methods=["GET", "POST"])
@@ -233,7 +287,7 @@ def enter_results(athlete_id):
                 )
             flash(f"Saved {len(to_save)} result(s).")
             return redirect(url_for("trainer_athlete", athlete_id=athlete_id))
-    return render_template("results_entry.html", athlete=athlete, tests=tests, today=date.today(),
+    return render_template("results_entry.html", athlete=athlete, tests=tests, today=today(),
                            show_all=show_all, has_goals=bool(goal_tests))
 
 
@@ -292,18 +346,51 @@ def delete_goal(goal_id):
     return redirect(url_for("trainer_athlete", athlete_id=row["athlete_id"]))
 
 
-@app.route("/trainer/athletes/<int:athlete_id>/plan", methods=["POST"])
+@app.route("/trainer/athletes/<int:athlete_id>/workouts", methods=["POST"])
 @trainer_required
-def add_plan_item(athlete_id):
+def add_workout(athlete_id):
     get_athlete(athlete_id)
-    day = request.form["day_label"].strip()
-    exercise = request.form["exercise"].strip()
-    if day and exercise:
+    try:
+        day = date.fromisoformat(request.form["workout_date"])
+    except ValueError:
+        abort(400)
+    name = request.form["name"].strip()
+    if name:
         execute(
-            "INSERT INTO plan_items (athlete_id, day_label, exercise, details) VALUES (%s, %s, %s, %s)",
-            (athlete_id, day, exercise, request.form["details"].strip() or None),
+            "INSERT INTO workouts (athlete_id, workout_date, name, notes) VALUES (%s, %s, %s, %s)",
+            (athlete_id, day, name, request.form.get("notes", "").strip() or None),
         )
-    return redirect(url_for("trainer_athlete", athlete_id=athlete_id) + "#plan")
+        flash(f"Added {name}.")
+    else:
+        flash("Give the workout a name.")
+    return redirect(day_view_url(athlete_id, day))
+
+
+@app.route("/trainer/workouts/<int:workout_id>/edit", methods=["POST"])
+@trainer_required
+def edit_workout(workout_id):
+    row = query_one("SELECT athlete_id, workout_date FROM workouts WHERE id = %s", (workout_id,))
+    if row is None:
+        abort(404)
+    name = request.form["name"].strip()
+    if name:
+        execute("UPDATE workouts SET name = %s, notes = %s WHERE id = %s",
+                (name, request.form.get("notes", "").strip() or None, workout_id))
+        flash(f"Saved {name}.")
+    else:
+        flash("Give the workout a name.")
+    return redirect(day_view_url(row["athlete_id"], row["workout_date"]))
+
+
+@app.route("/trainer/workouts/<int:workout_id>/delete", methods=["POST"])
+@trainer_required
+def delete_workout(workout_id):
+    row = query_one("SELECT athlete_id, workout_date FROM workouts WHERE id = %s", (workout_id,))
+    if row is None:
+        abort(404)
+    execute("DELETE FROM workouts WHERE id = %s", (workout_id,))
+    flash("Workout deleted.")
+    return redirect(day_view_url(row["athlete_id"], row["workout_date"]))
 
 
 @app.route("/trainer/plan/<int:item_id>/delete", methods=["POST"])
