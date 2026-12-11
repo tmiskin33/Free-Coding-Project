@@ -1,7 +1,6 @@
 # seed.py - run once on your computer to create the tables, the test list, and your trainer login.
 #   Windows PowerShell:  $env:DATABASE_URL="postgres://..."; python seed.py
 import os
-from getpass import getpass
 
 import psycopg
 from werkzeug.security import generate_password_hash
@@ -39,7 +38,7 @@ with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True, prepare_thresh
     print(f"{len(TESTS)} test types loaded.")
 
     username = input("Trainer username: ").strip().lower()
-    password = getpass("Trainer password (hidden): ")
+    password = input("Trainer password: ").strip()
     name = input("Your display name: ").strip()
     conn.execute(
         "INSERT INTO users (username, password_hash, role, display_name) "

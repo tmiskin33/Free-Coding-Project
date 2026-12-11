@@ -196,7 +196,17 @@ def trainer_athlete(athlete_id):
 @trainer_required
 def enter_results(athlete_id):
     athlete = get_athlete(athlete_id)
-    tests = query("SELECT * FROM test_types WHERE is_active ORDER BY category, name")
+    # Only list the tests this athlete has goals for, so there is less scrolling.
+    goal_tests = query(
+        "SELECT test_types.* FROM test_types JOIN goals ON goals.test_type_id = test_types.id "
+        "WHERE goals.athlete_id = %s ORDER BY category, name", (athlete_id,),
+    )
+    # "Show all tests" link (?all=1), or no goals yet: list every active test instead.
+    show_all = request.args.get("all") == "1" or not goal_tests
+    if show_all:
+        tests = query("SELECT * FROM test_types WHERE is_active ORDER BY category, name")
+    else:
+        tests = goal_tests
     if request.method == "POST":
         test_date = request.form["test_date"]
         to_save = []
@@ -223,7 +233,8 @@ def enter_results(athlete_id):
                 )
             flash(f"Saved {len(to_save)} result(s).")
             return redirect(url_for("trainer_athlete", athlete_id=athlete_id))
-    return render_template("results_entry.html", athlete=athlete, tests=tests, today=date.today())
+    return render_template("results_entry.html", athlete=athlete, tests=tests, today=date.today(),
+                           show_all=show_all, has_goals=bool(goal_tests))
 
 
 @app.route("/trainer/results/<int:result_id>/delete", methods=["POST"])
